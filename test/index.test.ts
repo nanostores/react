@@ -78,6 +78,28 @@ test('renders simple store', async () => {
   equal(renders, 2)
 })
 
+test('updates the snapshot when the sign of zero changes', () => {
+  let zero = atom(0)
+
+  let Test: FC = () => {
+    let value = useStore(zero)
+    return h('div', { 'data-testid': 'reciprocal' }, String(1 / value))
+  }
+
+  render(h(Test))
+  equal(screen.getByTestId('reciprocal').textContent, 'Infinity')
+
+  act(() => {
+    zero.set(-0)
+  })
+  equal(screen.getByTestId('reciprocal').textContent, '-Infinity')
+
+  act(() => {
+    zero.set(0)
+  })
+  equal(screen.getByTestId('reciprocal').textContent, 'Infinity')
+})
+
 test('does not reload store on component changes', async () => {
   let destroyed = ''
   let simple = atom<string>('')
