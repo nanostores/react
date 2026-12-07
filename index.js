@@ -2,7 +2,7 @@ import { listenKeys } from 'nanostores'
 import { useCallback, useRef, useSyncExternalStore } from 'react'
 
 let emit = (snapshotRef, onChange) => value => {
-  if (snapshotRef.current === value) return
+  if (Object.is(snapshotRef.current, value)) return
   snapshotRef.current = value
   onChange()
 }
