@@ -1,22 +1,21 @@
 import { listenKeys } from 'nanostores'
 import { useCallback, useRef, useSyncExternalStore } from 'react'
 
-let emit = (snapshotRef, onChange) => value => {
-  if (Object.is(snapshotRef.current, value)) return
-  snapshotRef.current = value
-  onChange()
-}
-
 export function useStore(store, { keys, deps = [store, keys], ssr } = {}) {
   let snapshotRef = useRef()
   snapshotRef.current = store.get()
 
   let subscribe = useCallback(onChange => {
-    emit(snapshotRef, onChange)(store.value)
+    // The store filters writes; React compares the emitted snapshots.
+    let listener = value => {
+      snapshotRef.current = value
+      onChange()
+    }
+    snapshotRef.current = store.value
 
-    return keys?.length > 0
-      ? listenKeys(store, keys, emit(snapshotRef, onChange))
-      : store.listen(emit(snapshotRef, onChange))
+    return keys?.length
+      ? listenKeys(store, keys, listener)
+      : store.listen(listener)
   }, deps)
 
   let get = () => snapshotRef.current

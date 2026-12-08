@@ -3,7 +3,14 @@ import './setup.js'
 import { computedAsync } from '@nanostores/async'
 import { act, render, screen } from '@testing-library/react'
 import { delay } from 'nanodelay'
-import { atom, computed, map, onMount, STORE_UNMOUNT_DELAY } from 'nanostores'
+import {
+  atom,
+  batch,
+  computed,
+  map,
+  onMount,
+  STORE_UNMOUNT_DELAY
+} from 'nanostores'
 import { deepStrictEqual, equal, notEqual } from 'node:assert'
 import { afterEach, test } from 'node:test'
 import type { FC, ReactNode } from 'react'
@@ -98,6 +105,33 @@ test('updates the snapshot when the sign of zero changes', () => {
     zero.set(0)
   })
   equal(screen.getByTestId('reciprocal').textContent, 'Infinity')
+})
+
+test('honors store write equality without discarding batched key updates', () => {
+  let store = map({ id: 1, label: 'before' })
+  store.eq = (oldValue, newValue) => oldValue?.id === newValue.id
+
+  let Test: FC = () => {
+    let value = useStore(store)
+    return h('div', { 'data-testid': 'label' }, value.label)
+  }
+
+  render(h(Test))
+  equal(screen.getByTestId('label').textContent, 'before')
+
+  // Whole-store writes honor eq even when the label is different.
+  act(() => {
+    store.set({ id: 1, label: 'ignored' })
+  })
+  equal(screen.getByTestId('label').textContent, 'before')
+
+  // Key updates honor eqKey, not eq. Batch removes the changed-key hint.
+  act(() => {
+    batch(() => {
+      store.setKey('label', 'after')
+    })
+  })
+  equal(screen.getByTestId('label').textContent, 'after')
 })
 
 test('does not reload store on component changes', async () => {
